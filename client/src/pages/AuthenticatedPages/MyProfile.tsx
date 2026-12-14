@@ -1,10 +1,16 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { UserButton, useUser } from '@clerk/react'
+import { useUser } from '@clerk/react'
+import { useSupabase } from '../../hooks/useSupabase'
+import { loadProfile, saveProfile } from '../../lib/profiles'
+import { loadFriends } from '../../lib/requests'
+import type { Friend } from '../../lib/requests'
 
 type ClerkUser = NonNullable<ReturnType<typeof useUser>['user']>
 
 interface ProfileData {
+  username: string
   headline: string
   location: string
   bio: string
@@ -16,6 +22,7 @@ interface ProfileData {
 }
 
 const emptyProfile: ProfileData = {
+  username: '',
   headline: '',
   location: '',
   bio: '',
@@ -39,12 +46,6 @@ const suggestions = [
   'Spanish', 'English', 'Japanese', 'Marketing', 'Business Strategy', 'Public Speaking',
 ]
 
-const navLink =
-  'relative hidden py-1 font-medium text-[#14104a] transition-colors hover:text-indigo-600 sm:block ' +
-  'after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full ' +
-  'after:origin-left after:scale-x-0 after:rounded-full after:bg-indigo-600 ' +
-  'after:transition-transform after:duration-300 hover:after:scale-x-100'
-
 const inputClass =
   'mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition ' +
   'placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100'
@@ -53,6 +54,7 @@ const inputClass =
 function getChecks(p: ProfileData, user: ClerkUser) {
   return [
     { label: 'Profile photo', done: user.hasImage },
+    { label: 'Username', done: /^[a-z0-9_]{3,20}$/.test(p.username) },
     { label: 'Headline', done: p.headline.trim().length >= 3 },
     { label: 'Location', done: p.location.trim().length >= 2 },
     { label: 'Short bio (30+ characters)', done: p.bio.trim().length >= 30 },
@@ -73,26 +75,6 @@ const PencilIcon = () => (
     <path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" />
   </svg>
 )
-
-/* ---------- top bar ---------- */
-function TopBar() {
-  return (
-    <header className="relative z-10 border-b border-slate-100 bg-white/70 backdrop-blur">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        <Link to="/" className="text-3xl font-extrabold tracking-tight text-[#14104a]">
-          Skill<span className="text-indigo-600">Swap</span>
-        </Link>
-        <div className="flex items-center gap-7">
-          <Link to="/dashboard" className={navLink}>Dashboard</Link>
-          <Link to="/discover" className={navLink}>Discover</Link>
-          <Link to="/requests" className={navLink}>Requests</Link>
-          <Link to="/profile" className={navLink}>My profile</Link>
-          <UserButton />
-        </div>
-      </nav>
-    </header>
-  )
-}
 
 /* ---------- tag input ---------- */
 function TagInput({
@@ -202,6 +184,9 @@ function ProfileView({
             <h1 className="text-3xl font-extrabold tracking-tight text-[#14104a] md:text-5xl">
               {user.fullName ?? 'Your name'}
             </h1>
+            {p.username && (
+              <p className="mt-1 text-lg font-semibold text-indigo-600">@{p.username}</p>
+            )}
             <p className="mt-2 text-lg text-slate-500">
               {p.headline || 'Add a headline to introduce yourself'}
             </p>
@@ -400,6 +385,7 @@ function ProfileEditor({
 }) {
   const [p, setP] = useState<ProfileData>(initial)
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle')
+  const [errorText, setErrorText] = useState('')
 
   const set = <K extends keyof ProfileData>(key: K, value: ProfileData[K]) => {
     setP((prev) => ({ ...prev, [key]: value }))
@@ -419,11 +405,18 @@ function ProfileEditor({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (p.username && !/^[a-z0-9_]{3,20}$/.test(p.username)) {
+      setErrorText('Username must be 3-20 characters: lowercase letters, numbers, or underscore.')
+      setStatus('error')
+      return
+    }
     setStatus('saving')
+    setErrorText('')
     try {
       await onSave(p)
     } catch (err) {
       console.error(err)
+      setErrorText(err instanceof Error ? err.message : '')
       setStatus('error')
     }
   }
@@ -464,6 +457,28 @@ function ProfileEditor({
       {/* About */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
         <h2 className="text-xl font-bold text-[#14104a]">About you</h2>
+
+        <label className="mt-5 block text-sm font-semibold text-slate-700">
+          Username
+          <div className="relative">
+            <span className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 font-semibold text-slate-400">
+              @
+            </span>
+            <input
+              value={p.username}
+              maxLength={20}
+              onChange={(e) =>
+                set('username', e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))
+              }
+              placeholder="your_username"
+              className={`${inputClass} pl-9`}
+            />
+          </div>
+          <span className="mt-1 block text-xs font-normal text-slate-400">
+            3-20 characters: lowercase letters, numbers, underscore. People can find you by this.
+          </span>
+        </label>
+
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           <label className="block text-sm font-semibold text-slate-700">
             Headline
@@ -584,7 +599,7 @@ function ProfileEditor({
       <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur">
         {status === 'error' && (
           <p className="mr-auto text-sm font-semibold text-red-600">
-            Could not save. Check your connection and try again.
+            {errorText || 'Could not save. Check your connection and try again.'}
           </p>
         )}
         <button
@@ -607,23 +622,116 @@ function ProfileEditor({
   )
 }
 
+/* ---------- Friends ---------- */
+function FriendsCard() {
+  const { user } = useUser()
+  const supabase = useSupabase()
+  const [friends, setFriends] = useState<Friend[] | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (!supabase || !user) return
+    let cancelled = false
+
+    loadFriends(supabase, user.id)
+      .then((list) => {
+        if (!cancelled) setFriends(list)
+      })
+      .catch((err) => {
+        console.error(err)
+        if (!cancelled) setFailed(true)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [supabase, user])
+
+  return (
+    <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold text-[#14104a]">👥 Friends</h2>
+        <span className="rounded-full bg-violet-100 px-3 py-1 text-sm font-bold text-indigo-700">
+          {friends?.length ?? 0}
+        </span>
+      </div>
+
+      {failed ? (
+        <p className="mt-4 text-red-600">Could not load your friends.</p>
+      ) : friends === null ? (
+        <div className="mt-6 flex justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+        </div>
+      ) : friends.length === 0 ? (
+        <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center">
+          <p className="text-slate-500">
+            No friends yet. When someone accepts your swap request (or you accept theirs), they appear here.
+          </p>
+          <Link
+            to="/discover"
+            className="mt-3 inline-block font-semibold text-indigo-600 hover:underline"
+          >
+            Find people to swap with →
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {friends.map((f) => {
+  const name = f.fullName || 'SkillSwap member'
+  return (
+    <div
+      key={f.userId}
+      className="flex items-center gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-indigo-200 hover:bg-violet-50/50"
+    >
+      <Link to={`/people/${f.userId}`} className="flex min-w-0 flex-1 items-center gap-4">
+        {f.imageUrl ? (
+          <img src={f.imageUrl} alt={name} className="h-14 w-14 shrink-0 rounded-full object-cover" />
+        ) : (
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xl font-bold text-indigo-700">
+            {name.charAt(0).toUpperCase()}
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-bold text-[#14104a]">{name}</p>
+          {f.username && (
+            <p className="truncate text-sm font-medium text-indigo-600">@{f.username}</p>
+          )}
+          <p className="truncate text-xs text-slate-500">
+            {f.theyTeach} ⇄ {f.youTeach}
+          </p>
+        </div>
+      </Link>
+      <Link
+        to={`/chat/${f.userId}`}
+        className="shrink-0 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+      >
+        💬 Message
+      </Link>
+    </div>
+  )
+})}
+        </div>
+      )}
+    </section>
+  )
+}
+
 /* ---------- Page ---------- */
-function ProfilePage({ user }: { user: ClerkUser }) {
-  const [profile, setProfile] = useState<ProfileData>({
-    ...emptyProfile,
-    ...((user.unsafeMetadata?.profile ?? {}) as Partial<ProfileData>),
-  })
+function ProfilePage({ user, initial }: { user: ClerkUser; initial: ProfileData }) {
+  const supabase = useSupabase()
+  const [profile, setProfile] = useState<ProfileData>(initial)
   const [editing, setEditing] = useState(false)
   const [toast, setToast] = useState(false)
 
   const handleSave = async (next: ProfileData) => {
-    await user.update({
-      unsafeMetadata: {
-        ...user.unsafeMetadata,
-        profile: next,
-        profileComplete: getPercent(next, user),
-      },
-    })
+    if (!supabase) throw new Error('Still connecting. Try again in a moment.')
+
+    await saveProfile(
+      supabase,
+      { id: user.id, fullName: user.fullName, imageUrl: user.imageUrl },
+      next,
+    )
+
     setProfile(next)
     setEditing(false)
     setToast(true)
@@ -632,11 +740,9 @@ function ProfilePage({ user }: { user: ClerkUser }) {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#fdfbff] font-sans text-slate-900">
+    <div className="relative overflow-hidden font-sans text-slate-900">
       <div className="pointer-events-none absolute -right-40 -top-20 h-[460px] w-[640px] rounded-full bg-violet-200/60 blur-3xl" />
       <div className="pointer-events-none absolute -left-32 top-[520px] h-72 w-96 rounded-full bg-emerald-100/70 blur-3xl" />
-
-      <TopBar />
 
       {toast && (
         <div className="fixed left-1/2 top-24 z-50 -translate-x-1/2 rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white shadow-xl">
@@ -653,32 +759,81 @@ function ProfilePage({ user }: { user: ClerkUser }) {
             onCancel={() => setEditing(false)}
           />
         ) : (
-          <ProfileView
-            user={user}
-            p={profile}
-            onEdit={() => {
-              setEditing(true)
-              window.scrollTo({ top: 0 })
-            }}
-          />
+          <>
+            <ProfileView
+              user={user}
+              p={profile}
+              onEdit={() => {
+                setEditing(true)
+                window.scrollTo({ top: 0 })
+              }}
+            />
+            <FriendsCard />
+          </>
         )}
       </main>
     </div>
   )
 }
 
+function Spinner() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+    </div>
+  )
+}
+
 function MyProfile() {
   const { isLoaded, user } = useUser()
+  const supabase = useSupabase()
+  const [initial, setInitial] = useState<ProfileData | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
-  if (!isLoaded || !user) {
+  useEffect(() => {
+    if (!supabase || !user) return
+    let cancelled = false
+
+    loadProfile(supabase, user.id)
+      .then((row) => {
+        if (cancelled) return
+        // If nothing is in the database yet, fall back to what was saved
+        // earlier in Clerk, so existing profiles are not lost.
+        const legacy = (user.unsafeMetadata?.profile ?? {}) as Partial<ProfileData>
+        setInitial({ ...emptyProfile, ...(row ?? legacy) } as ProfileData)
+      })
+      .catch((err) => {
+        console.error(err)
+        if (!cancelled) setLoadError(true)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [supabase, user, attempt])
+
+  if (loadError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#fdfbff]">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-lg font-semibold text-[#14104a]">Could not load your profile.</p>
+        <p className="text-slate-500">Open /debug to see which connection is failing.</p>
+        <button
+          onClick={() => {
+            setLoadError(false)
+            setAttempt((n) => n + 1)
+          }}
+          className="rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700"
+        >
+          Try again
+        </button>
       </div>
     )
   }
 
-  return <ProfilePage user={user} />
+  if (!isLoaded || !user || !initial) return <Spinner />
+
+  return <ProfilePage user={user} initial={initial} />
 }
 
 export default MyProfile
