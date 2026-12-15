@@ -95,7 +95,7 @@ function Home() {
               <span>Skill<span className="text-indigo-600">Swap</span></span>
             </Link>
             <ul className="hidden items-center gap-8 text-[15px] font-medium text-[#14104a] md:flex">
-              <li><a href="#how" className={navLink}>How it works</a></li>
+              <li><a href="/about" className={navLink}>How it works</a></li>
               <li><a href="#explore" className={navLink}>Explore skills</a></li>
               <li><a href="#community" className={navLink}>Community</a></li>
               <li><Link to="/about" className={navLink}>About</Link></li>
