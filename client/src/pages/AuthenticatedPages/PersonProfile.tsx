@@ -9,6 +9,7 @@ import { loadRequests, swapSkills, updateRequestStatus } from '../../lib/request
 import type { RequestStatus, SwapRequest } from '../../lib/requests'
 import { calcMatch, norm } from '../../lib/match'
 import RequestModal from '../../components/RequestModal'
+import { useCall } from '../../context/callContext'
 
 type Skills = { teach: string[]; learn: string[] }
 
@@ -50,6 +51,7 @@ function PersonProfile() {
   const { isLoaded, user } = useUser()
   const supabase = useSupabase()
   const navigate = useNavigate()
+  const { status: callStatus, startCall } = useCall()
   const { refreshBadges } = useOutletContext<LayoutContext>()
   const myId = user?.id
 
@@ -251,14 +253,30 @@ function PersonProfile() {
 
             {/* Actions */}
             <div className="flex shrink-0 flex-col gap-3">
-              {isFriend ? (
-                <Link
-                  to={`/chat/${person.userId}`}
-                  className="rounded-xl bg-indigo-600 px-6 py-3 text-center font-semibold text-white shadow-lg shadow-indigo-300/50 transition hover:bg-indigo-700"
-                >
-                  💬 Message
-                </Link>
-              ) : pending?.direction === 'received' ? (
+             {isFriend ? (
+  <>
+    <Link
+      to={`/chat/${person.userId}`}
+      className="rounded-xl bg-indigo-600 px-6 py-3 text-center font-semibold text-white shadow-lg shadow-indigo-300/50 transition hover:bg-indigo-700"
+    >
+      💬 Message
+    </Link>
+    <button
+      onClick={() =>
+        startCall({
+          userId: person.userId,
+          name,
+          imageUrl: person.imageUrl,
+          username: person.username || undefined,
+        })
+      }
+      disabled={callStatus !== 'idle' && callStatus !== 'ended'}
+      className="rounded-xl border-2 border-indigo-200 px-6 py-3 font-semibold text-indigo-700 transition hover:border-indigo-400 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      📞 Call
+    </button>
+  </>
+) : pending?.direction === 'received' ? (
                 <>
                   <button
                     disabled={busy}

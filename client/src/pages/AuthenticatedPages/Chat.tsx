@@ -6,6 +6,7 @@ import { useSupabase } from '../../hooks/useSupabase'
 import type { LayoutContext } from '../../hooks/useBadges'
 import { loadFriends } from '../../lib/requests'
 import type { Friend } from '../../lib/requests'
+import { useCall } from '../../context/callContext'
 import {
   loadConversation,
   loadRecentMessages,
@@ -45,11 +46,13 @@ function Chat() {
   const { refreshBadges } = useOutletContext<LayoutContext>()
   const { userId: activeId } = useParams()
   const navigate = useNavigate()
+  const { status: callStatus, startCall } = useCall()
   const myId = user?.id
 
   const [friends, setFriends] = useState<Friend[] | null>(null)
   const [recent, setRecent] = useState<Message[]>([])
   const [listError, setListError] = useState('')
+  
 
   const [messages, setMessages] = useState<Message[]>([])
   const [threadLoading, setThreadLoading] = useState(false)
@@ -320,12 +323,20 @@ function Chat() {
   </div>
 </Link>
                 <button
-                  disabled
-                  title="Voice calls arrive in the next step"
-                  className="cursor-not-allowed rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-semibold text-slate-400"
-                >
-                  📞 Call
-                </button>
+    onClick={() =>
+    startCall({
+      userId: active.userId,
+      name: activeName,
+      imageUrl: active.imageUrl,
+      username: active.username || undefined,
+    })
+  }
+  disabled={callStatus !== 'idle' && callStatus !== 'ended'}
+  title="Start a voice call"
+  className="rounded-xl border-2 border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:border-indigo-400 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-50"
+>
+  📞 Call
+</button>
               </div>
 
               {/* Messages */}
