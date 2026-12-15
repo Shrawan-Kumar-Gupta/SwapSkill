@@ -97,8 +97,8 @@ function Home() {
             </Link>
             <ul className="hidden items-center gap-8 text-[15px] font-medium text-[#14104a] md:flex">
               <li><a href="/about" className={navLink}>How it works</a></li>
-              <li><a href="#explore" className={navLink}>Explore skills</a></li>
-              <li><a href="#community" className={navLink}>Community</a></li>
+              <li><a href="/signup" className={navLink}>Explore skills</a></li>
+              <li><a href="/signup" className={navLink}>Community</a></li>
               <li><Link to="/about" className={navLink}>About</Link></li>
             </ul>
           </div>
@@ -151,7 +151,7 @@ function Home() {
               Find your match <Arrow />
             </Link>
             <a
-              href="#how"
+              href="/about"
               className="flex items-center gap-3 rounded-xl border-2 border-indigo-200 bg-white/70 px-8 py-4 text-lg font-semibold text-[#14104a] transition hover:border-indigo-400"
             >
               <svg className="h-5 w-5 text-indigo-600" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z" /></svg>
@@ -212,7 +212,7 @@ function Home() {
           {categories.map((c) => (
             <a
               key={c.title}
-              href="#"
+              href="/signup"
               className="group relative flex items-center gap-4 rounded-2xl border border-slate-200 bg-white/80 p-5 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-100"
             >
               <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl ${c.bg} ${c.color}`}>

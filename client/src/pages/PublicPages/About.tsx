@@ -182,7 +182,7 @@ function About() {
             Join thousands of curious learners and find your match today. It is free.
           </p>
           <a
-            href="#"
+            href="/signup"
             className="mt-8 inline-flex items-center gap-3 rounded-xl bg-white px-8 py-4 text-lg font-semibold text-indigo-700 transition hover:bg-indigo-50"
           >
             Join for free
