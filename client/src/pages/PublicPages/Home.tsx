@@ -88,10 +88,11 @@ function Home() {
         <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <div className="flex items-center gap-10">
             <Link to="/" className="flex items-center gap-2 text-3xl font-extrabold tracking-tight text-[#14104a]">
-              <svg className="h-9 w-9 text-indigo-600" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="3.5">
-                <circle cx="15" cy="20" r="10" />
-                <circle cx="25" cy="20" r="10" />
-              </svg>
+              <img
+  src="/favicon.png"
+  alt="SkillSwap Logo"
+  className="h-9 w-9 text-indigo-600 object-contain"
+/>
               <span>Skill<span className="text-indigo-600">Swap</span></span>
             </Link>
             <ul className="hidden items-center gap-8 text-[15px] font-medium text-[#14104a] md:flex">
@@ -235,10 +236,11 @@ function Home() {
       <section id="community" className="relative z-10 mx-auto max-w-7xl px-6 pb-14">
         <div className="grid divide-y divide-indigo-200 rounded-3xl bg-violet-100/80 py-6 text-lg font-semibold text-[#14104a] md:grid-cols-3 md:divide-x md:divide-y-0">
           <div className="flex items-center justify-center gap-4 py-3">
-            <svg className="h-9 w-9 text-indigo-700" viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="9" cy="8" r="3.5" /><circle cx="17" cy="9" r="2.5" />
-              <path d="M2 20c0-4 3-6 7-6s7 2 7 6zM16 14c3 0 6 1.5 6 5h-4.5" />
-            </svg>
+            <img
+  src="/favicon.png"
+  alt="SkillSwap Logo"
+  className="h-9 w-9 text-indigo-600 object-contain"
+/>
             Learn together
           </div>
           <div className="flex items-center justify-center gap-4 py-3">

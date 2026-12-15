@@ -58,10 +58,11 @@ function About() {
       <header className="relative z-10 border-b border-slate-100">
         <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <a href="/" className="flex items-center gap-2 text-3xl font-extrabold tracking-tight text-[#14104a]">
-            <svg className="h-9 w-9 text-indigo-600" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="3.5">
-              <circle cx="15" cy="20" r="10" />
-              <circle cx="25" cy="20" r="10" />
-            </svg>
+            <img
+  src="/favicon.png"
+  alt="SkillSwap Logo"
+  className="h-9 w-9 text-indigo-600 object-contain"
+/>
             <span>Skill<span className="text-indigo-600">Swap</span></span>
           </a>
           <a href="/" className="font-semibold text-[#14104a] hover:text-indigo-600">
