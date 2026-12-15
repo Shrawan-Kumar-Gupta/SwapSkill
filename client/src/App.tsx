@@ -15,7 +15,7 @@ import DiscoverPeople from './pages/AuthenticatedPages/DiscoverPeople.tsx'
 import ExchangeRequest from './pages/AuthenticatedPages/ExchangeRequest.tsx'
 import MyProfile from './pages/AuthenticatedPages/MyProfile.tsx'
 import Chat from './pages/AuthenticatedPages/Chat.tsx'
-import DebugSupabase from './pages/AuthenticatedPages/DebugSupabase.tsx'
+
 import PersonProfile from './pages/AuthenticatedPages/PersonProfile.tsx'
 function App() {
   return (
@@ -40,7 +40,7 @@ function App() {
             <Route path="/profile" element={<MyProfile />} />
             <Route path="/people/:userId" element={<PersonProfile />} />
             <Route path="/chat/:userId?" element={<Chat />} />
-            <Route path="/debug" element={<DebugSupabase />} />
+            
           </Route>
         </Route>
       </Routes>
