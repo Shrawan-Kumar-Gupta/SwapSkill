@@ -14,9 +14,9 @@ import Dashboard from './pages/AuthenticatedPages/Dashboard.tsx'
 import DiscoverPeople from './pages/AuthenticatedPages/DiscoverPeople.tsx'
 import ExchangeRequest from './pages/AuthenticatedPages/ExchangeRequest.tsx'
 import MyProfile from './pages/AuthenticatedPages/MyProfile.tsx'
+import PersonProfile from './pages/AuthenticatedPages/PersonProfile.tsx'
 import Chat from './pages/AuthenticatedPages/Chat.tsx'
 
-import PersonProfile from './pages/AuthenticatedPages/PersonProfile.tsx'
 function App() {
   return (
     <BrowserRouter>
@@ -40,7 +40,6 @@ function App() {
             <Route path="/profile" element={<MyProfile />} />
             <Route path="/people/:userId" element={<PersonProfile />} />
             <Route path="/chat/:userId?" element={<Chat />} />
-            
           </Route>
         </Route>
       </Routes>
